@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Ustoz hisoboti</title>
+<style>
+:root{--bg:#fffdf9;--card:#f6efe7;--tx:#4a2f20;--hint:#9a8575;--brown:#6b4430;--gold:#c9a24d;--line:#4a2f2018}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+.wrap{padding:20px 16px 40px;max-width:640px;margin:0 auto}
+h1{margin:0 0 4px;font-size:24px;color:var(--brown)}
+p{color:var(--hint);margin:0 0 14px}
+input{width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.main{width:100%;border:0;border-radius:16px;padding:14px;font:600 16px system-ui;color:#fff;background:var(--brown);border-bottom:3px solid var(--gold)}
+.top{display:flex;align-items:center;justify-content:space-between;margin:14px 0}
+.nav{background:var(--card);border:0;color:var(--tx);width:40px;height:40px;border-radius:12px;font-size:20px}
+.nav:disabled{opacity:.3}
+.day{text-align:center}.day b{display:block;font-size:20px}.day span{color:var(--hint);font-size:14px}
+.sum{display:flex;gap:10px;margin-bottom:14px}
+.sum div{flex:1;background:var(--card);border-radius:14px;padding:10px;text-align:center;border:1px solid var(--line)}
+.sum b{display:block;font-size:22px;color:var(--brown)}.sum span{font-size:13px;color:var(--hint)}
+details{background:var(--card);border-radius:16px;margin-bottom:8px;border:1px solid var(--line)}
+summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary .nm{flex:1;font-weight:600}
+summary .pc{color:var(--brown);font-weight:700}
+.uzr{font-size:12px;background:var(--gold);color:#fff;border-radius:8px;padding:2px 8px}
+.bd{padding:0 14px 12px}
+.it{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.it i{flex:none;width:20px;font-style:normal;color:var(--brown)}
+.it.no{color:var(--hint)}
+.it.ex{color:var(--hint);text-decoration:line-through}
+.err{color:#a33;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="login">
+  <h1>Ustoz hisoboti</h1>
+  <p>Maxfiy kodni kiriting.</p>
+  <input id="code" type="password" placeholder="Maxfiy kod" autocomplete="off">
+  <div class="err" id="err" hidden></div>
+  <button class="main" id="go">Kirish</button>
+</section>
+
+<section id="rep" hidden>
+  <h1>Ustoz hisoboti</h1>
+  <div class="top">
+    <button class="nav" id="prev" aria-label="Oldingi kun">‹</button>
+    <div class="day"><b id="title"></b><span id="sub"></span></div>
+    <button class="nav" id="next" aria-label="Keyingi kun">›</button>
+  </div>
+  <div class="sum">
+    <div><b id="sN">0</b><span>qatnashuvchi</span></div>
+    <div><b id="sP">0%</b><span>o'rtacha</span></div>
+    <div><b id="sQ">0</b><span>jami qazo namoz</span></div>
+  </div>
+  <div id="list"></div>
+</section>
+
+</div>
+<script>
+const SB_URL = 'https://newohhowxlkfnquytyzj.supabase.co';
+const SB_KEY = 'sb_publishable_-AJvAvloK936hWeYI61xUA_mbzYyTxJ';
+const $ = id => document.getElementById(id);
+const TASKS = [
+ "Tahajjud o'qish","Qazo namoz o'qish","Zikr tanlab zikr qilish","Ya Alloh zikri",
+ "Tilda ham, qalbda ham gapirmaslik","Yomon gumonga bormaslik","Farzandimni urmayman","Farzandimga baqirmayman",
+ "Namozni qazo qilmayman","Bomdoddan keyin 1 soat zikr va Qur'onga vaqt ajratish","Kamida 1 bet Qur'on o'qish, tafsiri bilan",
+ "100 bet Shamoili Muhammadiya yoki Nurul Yaqin o'qish","Zuho namozini o'qish","11 bet, 45 sahifa Qur'on",
+ "Rasululloh s.a.v bilan suhbat guruhini ochish","Asma ul Husna haqida o'rganish","Bitta mavzuda suhbat qilamiz",
+ "Haftada bir marta ustozdan nasihat","Tonggi va tungi zikrlar","Bugun qaysi amalni o'zimga odat qildim, yozish",
+ "Shukr namozi o'qish","Erim bilan tortishmaslik haqida ko'p duo qilish","Hayotimdagi vaziyatni tahlil qilib, xatomni tuzataman",
+ "Telefonga kam vaqt ajratish","Bolam bilan suhbatlashish","Bolamni solishtirmayman",
+ "Bolam bilan birga sayr qilaman yoki kitob o'qiyman","Bugun qanday xulosa oldim, o'zimga yozish"
+];
+const EX = [0,1,8,10,12,13,20];
+const MONTHS = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+const WEEK = ['yakshanba','dushanba','seshanba','chorshanba','payshanba','juma','shanba'];
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const pad = n => String(n).padStart(2,'0');
+const fmt = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+
+let rows = [], cur = new Date();
+
+async function load(code){
+  const r = await fetch(SB_URL + '/rest/v1/rpc/admin_report', {
+    method: 'POST',
+    headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_code: code })
+  });
+  if (!r.ok) throw new Error('http');
+  return r.json();
+}
+$('go').onclick = async () => {
+  const c = $('code').value.trim(); if (!c) return;
+  $('err').hidden = true; $('go').disabled = true;
+  try {
+    rows = await load(c);
+    // Noto'g'ri kodda baza bo'sh ro'yxat qaytaradi; to'g'ri kodda ham bo'sh bo'lishi mumkin (hali hech kim yozmagan)
+    sessionStorage.setItem('c', c);
+    $('login').hidden = true; $('rep').hidden = false; render();
+  } catch(e) { $('err').textContent = 'Ulanib bo\'lmadi. Internetni tekshiring.'; $('err').hidden = false; }
+  $('go').disabled = false;
+};
+function render(){
+  const k = fmt(cur), today = k === fmt(new Date());
+  $('title').textContent = today ? 'Bugun' : cur.getDate() + ' ' + MONTHS[cur.getMonth()];
+  $('sub').textContent = WEEK[cur.getDay()];
+  $('next').disabled = today;
+  const day = rows.filter(x => x.day === k).sort((a,b) => b.pct - a.pct);
+  const seen = {}; rows.forEach(x => { seen[x.name] = x.qazo; });
+  $('sN').textContent = day.length;
+  $('sP').textContent = (day.length ? Math.round(day.reduce((a,x) => a + x.pct, 0) / day.length) : 0) + '%';
+  $('sQ').textContent = Object.values(seen).reduce((a,v) => a + v, 0);
+  if (!rows.length) { $('list').innerHTML = '<p>Hozircha ma\'lumot yo\'q. Kod noto\'g\'ri bo\'lishi yoki hech kim hali vazifa belgilamagan bo\'lishi mumkin.</p>'; return; }
+  $('list').innerHTML = day.length ? day.map(x => {
+    const ids = x.ids ? x.ids.split(',').map(Number) : [];
+    const items = TASKS.map((t,i) => {
+      const ex = x.uzr && EX.includes(i), on = ids.includes(i);
+      return '<div class="it ' + (ex ? 'ex' : on ? '' : 'no') + '"><i>' + (ex ? '–' : on ? '✓' : '○') + '</i><span>' + esc(t) + '</span></div>';
+    }).join('');
+    return '<details><summary><span class="nm">' + esc(x.name) + '</span>' + (x.uzr ? '<span class="uzr">uzr</span>' : '') +
+      '<span class="pc">' + x.pct + '%</span></summary><div class="bd">' + items + '</div></details>';
+  }).join('') : '<p>Bu kunga ma\'lumot yo\'q.</p>';
+}
+$('prev').onclick = () => { cur.setDate(cur.getDate() - 1); render(); };
+$('next').onclick = () => { if (fmt(cur) !== fmt(new Date())) { cur.setDate(cur.getDate() + 1); render(); } };
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
+</script>
+</body>
+</html>
